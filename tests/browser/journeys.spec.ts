@@ -636,6 +636,10 @@ test("a payer can stay outside the cost split in every split mode", async ({
     await page.getByRole("button", { name: "Done", exact: true }).click();
     await fillExpenseDetails(page, description + " edited");
     await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page).toHaveURL(base + "/expenses/" + id);
+    await expect(
+      page.getByRole("dialog", { name: "Edit expense", exact: true }),
+    ).toHaveCount(0);
     await expect(
       page.getByText(description + " edited", { exact: true }),
     ).toBeVisible();
