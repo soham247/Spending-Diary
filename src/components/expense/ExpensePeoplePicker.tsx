@@ -200,7 +200,7 @@ export function ExpensePeoplePicker({
         <Alert>
           <AlertDescription>
             Changing people resets the split to equal and the payer to you. Your
-            amount, description, date, category and notes stay.
+            amount, date, category and details stay.
           </AlertDescription>
         </Alert>
       )}

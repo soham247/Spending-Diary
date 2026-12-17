@@ -168,7 +168,12 @@ export function GroupScreen({ id }: { id: string }) {
                 href={"/expenses/" + expense.id}
               >
                 <span>
-                  {expense.description}
+                  {expense.category}
+                  {expense.notes && (
+                    <span className="block text-sm text-muted-foreground">
+                      {expense.notes}
+                    </span>
+                  )}
                   <span className="block text-sm text-muted-foreground">
                     {expense.date}
                   </span>

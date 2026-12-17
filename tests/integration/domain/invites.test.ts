@@ -46,7 +46,7 @@ describe("invitations and identity merge", () => {
       owner,
       {
         amount: 101,
-        description: "Dinner",
+        notes: "Dinner",
         category: "Food",
         date: "2026-10-29",
         currency: "INR",
@@ -99,7 +99,7 @@ describe("invitations and identity merge", () => {
       owner,
       {
         amount: 101,
-        description: "Overlap",
+        notes: "Overlap",
         category: "Food",
         date: "2026-10-29",
         currency: "INR",

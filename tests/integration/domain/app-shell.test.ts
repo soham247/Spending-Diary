@@ -51,7 +51,7 @@ describe("app shell reads and profile writes", () => {
         owner,
         createExpenseSchema.parse({
           amount: 9000,
-          description: "Spending fixture",
+          notes: "Spending fixture",
           category: "Food",
           currency: "INR",
           date,
@@ -71,7 +71,7 @@ describe("app shell reads and profile writes", () => {
       owner,
       createExpenseSchema.parse({
         amount: 9000,
-        description: "Paid only",
+        notes: "Paid only",
         category: "Food",
         currency: "INR",
         date: "2026-11-01",
@@ -157,7 +157,7 @@ describe("app shell reads and profile writes", () => {
       const b = await createPlaceholder(owner, { name: "B" }, createId());
       const c = await createPlaceholder(owner, { name: "C" }, createId());
       const input = createExpenseSchema.parse({
-        description: "A pays for B and C",
+        notes: "A pays for B and C",
         category: "Food",
         amount: 9000,
         currency: "INR",
@@ -181,7 +181,7 @@ describe("app shell reads and profile writes", () => {
       expect(await createExpense(owner, input, key)).toBe(id);
       await editExpense(owner, id, {
         version: 1,
-        description: "Updated description",
+        notes: "Updated notes",
       });
       let detail = await getExpenseById(owner, id);
       expect(
@@ -224,7 +224,7 @@ describe("app shell reads and profile writes", () => {
     const input = createExpenseSchema.parse({
       groupId: null,
       amount: 10001,
-      description: "Dinner",
+      notes: "Dinner",
       category: "Food",
       currency: "INR",
       date: "2026-10-31",
@@ -289,7 +289,7 @@ describe("app shell reads and profile writes", () => {
           owner,
           {
             amount: 123,
-            description: "Personal",
+            notes: "Personal",
             category: "Other",
             currency: "INR",
             date: "2026-10-29",
@@ -374,7 +374,7 @@ describe("group creation and management", () => {
         {
           groupId: id,
           amount: 123,
-          description: "No",
+          notes: "No",
           category: "Other",
           currency: "INR",
           date: "2026-10-29",

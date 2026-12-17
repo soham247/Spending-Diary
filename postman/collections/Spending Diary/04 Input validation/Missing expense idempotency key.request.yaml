@@ -16,7 +16,7 @@
   "type": "json"
   "content": |-
     {
-      "description": "Postman regression {{run_id}}",
+      "notes": "Postman regression {{run_id}}",
       "category": "Food",
       "amount": 10001,
       "currency": "INR",

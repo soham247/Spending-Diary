@@ -82,7 +82,7 @@ export function InviteLanding({
           {row.expenses.map((expense) => (
             <div key={expense.id} className="flex justify-between gap-3 p-4">
               <span>
-                {expense.description}
+                {expense.category}
                 <span className="block text-sm text-muted-foreground">
                   Your share
                 </span>

@@ -178,8 +178,9 @@ lands in the group with all three expenses and the correct balance.
 
 **Creating**
 
-- **EXP-1** Required: amount, description, date (defaults to today), who paid,
-  and who it's split with. Optional: category, notes.
+- **EXP-1** Required: amount, one category, date (defaults to today), who paid,
+  and who it's split with. Optional: Details (`notes`, up to 4,000 characters).
+  Category is the display title; no separate description or tags (D-046).
 - **EXP-2** The default is "Paid by you, split equally with everyone selected".
   In a group, everyone in the group is selected by default.
 - **EXP-3** Split types:
@@ -262,9 +263,7 @@ lands in the group with all three expenses and the correct balance.
 - **INS-2** Spending is the user's owed share of shared expenses plus their
   personal expenses. What they paid on behalf of others is not their spending.
 - **INS-3** Users can filter to shared only, personal only, or both.
-- **INS-4** Categories are a fixed default set in Phase 1: Food, Groceries,
-  Transport, Rent, Utilities, Shopping, Entertainment, Travel, Health, Other.
-  Custom categories are Phase 2.
+- **INS-4** Starter categories are Food, Groceries, Transport, Bills, Shopping and Other. Use a searchable category dropdown; offer Add category within it when no label matches. Manage up to five preferred labels in Settings and list those first (D-049). Users can create private reusable categories and pin up to five labels. Users can delete or restore predefined and custom categories for their own picker; deletion also unpins the label and never changes recorded expenses or other users' lists (D-050). Preserve historical category labels without automatic recategorization (D-047).
 
 ### 6.11 Settings
 

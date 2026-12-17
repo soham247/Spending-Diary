@@ -33,7 +33,7 @@ let groupId: string;
 const key = () => createId();
 function input(extra: Partial<CreateExpenseInput> = {}): CreateExpenseInput {
   return {
-    description: "Security fixture",
+    notes: "Security fixture",
     category: "Food",
     amount: 10000,
     currency: "INR",
@@ -103,13 +103,13 @@ describe("transactional authorization and integrity", () => {
     const id = await createExpense(owner, input(), key());
     const before = await debt();
     await expect(
-      editExpense(outsider, id, { version: 1, description: "Forged" }),
+      editExpense(outsider, id, { version: 1, notes: "Forged" }),
     ).rejects.toMatchObject({ statusCode: 404 });
     await expect(deleteExpense(outsider, id)).rejects.toMatchObject({
       statusCode: 404,
     });
     const [row] = await db.select().from(expenses).where(eq(expenses.id, id));
-    expect(row?.description).toBe("Security fixture");
+    expect(row?.notes).toBe("Security fixture");
     expect(row?.version).toBe(1);
     await deleteExpense(owner, id);
     await expect(restoreExpense(outsider, id)).rejects.toMatchObject({
@@ -136,14 +136,14 @@ describe("transactional authorization and integrity", () => {
       input({ groupId, participants: [{ userId: friend, paid: 10000 }] }),
       key(),
     );
-    await editExpense(owner, id, { version: 1, description: "Admin edit" });
+    await editExpense(owner, id, { version: 1, notes: "Admin edit" });
     await editExpense(friend, id, {
       version: 2,
-      description: "Participant edit",
+      notes: "Participant edit",
     });
     await db.insert(groupMembers).values({ groupId, userId: outsider });
     await expect(
-      editExpense(outsider, id, { version: 3, description: "Forbidden" }),
+      editExpense(outsider, id, { version: 3, notes: "Forbidden" }),
     ).rejects.toMatchObject({ statusCode: 404 });
   });
   it("rejects new expenses after blocking a friendship", async () => {
@@ -165,7 +165,7 @@ describe("transactional authorization and integrity", () => {
       .set({ archivedAt: new Date() })
       .where(eq(groups.id, groupId));
     await expect(
-      editExpense(owner, id, { version: 1, description: "No" }),
+      editExpense(owner, id, { version: 1, notes: "No" }),
     ).rejects.toMatchObject({ statusCode: 403 });
     await expect(
       createExpense(owner, input({ groupId }), key()),
@@ -174,8 +174,8 @@ describe("transactional authorization and integrity", () => {
   it("allows exactly one concurrent edit with the same version", async () => {
     const id = await createExpense(owner, input(), key());
     const results = await Promise.allSettled([
-      editExpense(owner, id, { version: 1, description: "A" }),
-      editExpense(friend, id, { version: 1, description: "B" }),
+      editExpense(owner, id, { version: 1, notes: "A" }),
+      editExpense(friend, id, { version: 1, notes: "B" }),
     ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(results.filter((r) => r.status === "rejected")).toHaveLength(1);
@@ -195,12 +195,12 @@ describe("transactional authorization and integrity", () => {
     const before = await debt();
     await editExpense(owner, ids[0]!, {
       version: 1,
-      description: "New description",
+      notes: "New notes",
     });
     expect(await createExpense(owner, body, k)).toBe(ids[0]);
     expect(await debt()).toBe(before);
     await expect(
-      createExpense(owner, { ...body, description: "Changed retry" }, k),
+      createExpense(owner, { ...body, notes: "Changed retry" }, k),
     ).rejects.toMatchObject({ statusCode: 409 });
     expect(await db.select().from(idempotencyRecords)).toHaveLength(1);
   });

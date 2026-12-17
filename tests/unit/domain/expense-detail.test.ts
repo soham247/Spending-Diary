@@ -10,7 +10,6 @@ const expense: ExpenseDetail = {
   id: "bill",
   groupId: null,
   kind: "SHARED",
-  description: "Dinner",
   category: "Food",
   notes: null,
   amount: 100,
@@ -145,7 +144,7 @@ describe("expense history snapshots", () => {
     );
     expect(changes).toContainEqual({
       kind: "text",
-      label: "Notes",
+      label: "Details",
       before: "Old",
       after: "None",
     });
@@ -180,7 +179,7 @@ describe("expense history snapshots", () => {
     expect(
       expenseHistoryChanges({ description: "Dinner", before, after }, names),
     ).toEqual([
-      { kind: "text", label: "Notes", before: "None", after: "Added a note" },
+      { kind: "text", label: "Details", before: "None", after: "Added a note" },
     ]);
   });
 

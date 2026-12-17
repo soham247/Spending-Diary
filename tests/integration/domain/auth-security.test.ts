@@ -5,6 +5,12 @@ import { createAuth } from "@/lib/auth/auth";
 import { db } from "@/lib/db/client";
 import { accounts, sessions, users, verifications } from "@/lib/db/schema";
 import { setTestMailbox } from "@/lib/mail/transport";
+import { assertServerSession, getPageSession } from "@/lib/auth/guards";
+
+const { pageHeaders } = vi.hoisted(() => ({
+  pageHeaders: { current: new Headers() },
+}));
+vi.mock("next/headers", () => ({ headers: async () => pageHeaders.current }));
 
 const base = "http://localhost:3000";
 let mailbox: Array<{ to: string; subject: string; html: string; text: string }>;
@@ -60,6 +66,52 @@ afterEach(() => {
   setTestMailbox(null);
 });
 describe("Better Auth security", () => {
+  it("redirects expired and revoked page sessions and clears stale cookies through sign-out", async () => {
+    const auth = configuredAuth();
+    const email = "session-recovery@example.test";
+    const password = freshPassword();
+    const id = await signup(auth, email, password);
+    await db.update(users).set({ emailVerified: true }).where(eq(users.id, id));
+    pageHeaders.current = new Headers();
+    await expect(assertServerSession()).rejects.toThrow("NEXT_REDIRECT");
+    for (const revoked of [false, true]) {
+      const login = await post(auth, "sign-in/email", { email, password });
+      expect(login.status).toBe(200);
+      const cookie = login.headers
+        .getSetCookie()
+        .find((value) => value.startsWith("better-auth.session_token="))!
+        .split(";")[0];
+      pageHeaders.current = new Headers({ Cookie: cookie });
+      await expect(getPageSession()).resolves.toMatchObject({
+        session: { userId: id },
+        unavailable: false,
+      });
+      if (revoked) await db.delete(sessions).where(eq(sessions.userId, id));
+      else
+        await db
+          .update(sessions)
+          .set({ expiresAt: new Date(Date.now() - 60_000) })
+          .where(eq(sessions.userId, id));
+      await expect(getPageSession()).resolves.toEqual({
+        session: null,
+        unavailable: false,
+      });
+      await expect(assertServerSession()).rejects.toThrow("NEXT_REDIRECT");
+      const logout = await auth.handler(
+        new Request(base + "/api/auth/sign-out", {
+          method: "POST",
+          headers: { Origin: base, Cookie: cookie },
+        }),
+      );
+      expect(logout.status).toBe(200);
+      expect(logout.headers.getSetCookie()).toEqual(
+        expect.arrayContaining([
+          expect.stringMatching(/better-auth.session_token=;.*Max-Age=0/),
+        ]),
+      );
+    }
+    pageHeaders.current = new Headers();
+  });
   it("accepts eight-character passwords and rejects seven for signup and reset", async () => {
     const auth = configuredAuth();
     expect(

@@ -947,3 +947,25 @@ Default to the latest month with matching expenses. The selector lists available
 ### Back navigation (D-041)
 
 Use the shared BackButton for return navigation: one ArrowLeft icon, a 44px ghost target at every width, a destination-specific accessible name and native tooltip. Place it at the start of detail page headers and auth content, and beside form-step headings. On detail screens, the back arrow replaces the mobile sidebar toggle; main screens retain the menu toggle. The desktop sidebar keeps its own toggle. This follows the user's explicit preference and supersedes the every-screen menu requirement in D-039. Detail arrows navigate to explicit parent destinations; expense history passes its URL into details so returning restores filters and existing scroll restoration. Direct expense links fall back to Expenses. Form-step arrows return inside the open drawer and restore focus without discarding the expense draft. Menus retain text alongside their back icon for scanning. Loading and error states retain the same return control. This navigation exception supersedes the general preference for text labels in section 2.
+
+### Category-first expense entry (D-046)
+
+D-046 supersedes the description-first form above. Place amount and a single Category picker before the people and split controls. Date and optional Details sit in the expandable details section. Details maps to notes and accepts up to 4,000 characters; there is no separate description input or tags. Expense titles show category, with notes as secondary text in history and a Details section on the detail screen. Keep existing loading, empty, retry, pending, draft-preservation and conflict states.
+
+### Minimal category picker (D-047)
+
+Both expense forms show five stable pinned category buttons and All categories in a three-column grid. Defaults are Food, Groceries, Transport, Bills and Shopping; Other is available in All categories. Display the selected label even when it is outside the shortcuts. The picker searches starter, historical and private custom labels, and retains an unfamiliar shared-expense label while editing. Selecting returns immediately to the form. Creation is explicit, saves a reusable name, selects it and offers Manage shortcuts. Pin controls are labelled, have 44px targets and indicate state; users unpin a shortcut to make room once five are pinned. Show loading and retryable catalog errors, no-match feedback and inline save errors. Failed saves keep both the expense draft and prior preferences. Search Enter never submits the expense. Keyboard focus returns to All categories when the popover closes.
+
+### Searchable category dropdown (D-049)
+
+Replace D-047's grid with one labelled full-width Category combobox showing the saved selection. Its popover uses the shared Command primitive for keyboard navigation and search. When the search matches no category, show Add category with the entered name as a selectable result. Do not show a separate add button, selected-value helper line, shortcut grid or pin controls in the expense form. Keep search and the expense draft after an add failure, show an inline retryable error and close only after a successful selection or creation. Preferred labels appear first; all historical and custom labels remain available. Settings > Categories contains the preference switches, loading and retry states, five-category limit and inline save errors. Changing preferences must preserve unsaved profile fields.
+
+### Per-user category deletion (D-050)
+
+Settings > Categories provides a labelled Delete icon beside each active category, including predefined labels. Confirm that deletion removes the label only from this user's list and preferred choices; existing expenses keep their labels. Keep a failed deletion confirmation open with an inline error and retry. Deleted categories appear in an expandable section with Restore controls. Restore makes the label selectable again without automatically preferring it. Empty active catalogs explain restoration or inline creation. Dropdowns on new expenses never reinsert a deleted default; existing expense editors retain their original label. Search can offer Add category for a removed label and restore it under its original name.
+
+### Expense drawer polish
+
+Keep the existing field order, neutral surfaces, orange Save action and typeface. Use 24px between form sections, 44px minimum people and date controls, and 48px Save and split-summary rows. Empty validation messages occupy no space; visible errors stay beside their fields. The receipt-like summary puts labels on the left and amounts on the right, with the user's share in the primary text role and a slightly larger figure. Keep all amounts in Money and preserve the existing split, focus, draft and saving behavior.
+
+Polish workflow adapted from [unslop by Damir Sokolovsky (@heydamir)](https://heydamir.design/unslop), licensed CC BY 4.0.

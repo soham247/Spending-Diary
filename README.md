@@ -47,6 +47,8 @@ Configure the server-only Upstash endpoint, token, rate-limit HMAC secret and st
 
 Apply migrations before deploying application code. Set NEXT_PUBLIC_APP_URL to the deployed origin and configure matching Google OAuth callbacks, SMTP, VAPID keys and CRON_SECRET. Keep BETTER_AUTH_SECRET stable; invitation token recovery also uses it.
 
+Retiring expense descriptions requires the [coordinated production rollout](docs/expense-details-deployment.md). Its maintenance-window sequence takes precedence over the general migration order above: the old app and new schema cannot serve traffic together.
+
 Before release, verify live Google ownership linking, verification/reset email delivery and sender DNS, mobile UPI payment return, Web Push, installation, keyboard navigation, light/dark themes and mobile performance. Local fixtures and Chromium tests do not establish live-provider behavior.
 
 Maintenance runs daily at 03:00 UTC (08:30 India time). Inspect deployment logs after the first run for balance reconciliation mismatches; maintenance reports drift without automatically repairing balances. Wrong-claim reports require manual review through a restricted database connection and never reverse identity merges.

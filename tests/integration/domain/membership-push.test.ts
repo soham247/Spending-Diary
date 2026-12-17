@@ -47,7 +47,7 @@ describe("membership and notification failure boundaries", () => {
       owner,
       {
         groupId,
-        description: "Debt",
+        notes: "Debt",
         amount: 10000,
         category: "Food",
         date: "2026-10-29",
@@ -117,7 +117,7 @@ describe("membership and notification failure boundaries", () => {
       owner,
       {
         groupId,
-        description: "Committed before push",
+        notes: "Committed before push",
         amount: 10000,
         category: "Food",
         date: "2026-10-29",

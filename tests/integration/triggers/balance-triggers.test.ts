@@ -58,7 +58,7 @@ async function insertExpense(
   await exec(
     tx,
     `INSERT INTO expenses
-       (id, kind, description, category, amount, currency, split_type, date, created_by_id, version, created_at, updated_at)
+       (id, kind, notes, category, amount, currency, split_type, date, created_by_id, version, created_at, updated_at)
      VALUES ($1, 'SHARED', 'Test', 'Other', $2, 'INR', 'EQUAL', CURRENT_DATE, $3, 1, now(), now())`,
     [expenseId, opts.amount, opts.createdById],
   );

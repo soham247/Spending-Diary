@@ -160,7 +160,6 @@ export function editDraftInput(
   return unchanged
     ? {
         version: expense.version,
-        description: input.description,
         category: input.category,
         date: input.date,
         notes: input.notes,

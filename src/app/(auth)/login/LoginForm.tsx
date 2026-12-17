@@ -16,17 +16,22 @@ import { PasswordInput } from "@/components/auth/PasswordInput";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { loginFormSchema, type LoginFormInput } from "@/lib/validation/auth";
 import { signIn } from "@/lib/auth/auth-client";
+import { useSessionRecovery } from "@/hooks/use-session-recovery";
 
 export default function LoginForm({
   callbackUrl,
   inviteToken,
+  sessionNotice,
 }: {
   callbackUrl: string;
   inviteToken?: string;
+  sessionNotice?: "session-expired" | "session-unavailable";
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<"email" | null>(null);
+  const recovery = useSessionRecovery(sessionNotice);
+  const disabled = pending !== null || recovery.pending || recovery.failed;
   const {
     register,
     handleSubmit,
@@ -45,7 +50,7 @@ export default function LoginForm({
         callbackURL: callbackUrl,
         fetchOptions: { throw: true },
       });
-      router.push(callbackUrl);
+      router.replace(callbackUrl);
     } catch (cause) {
       const message = authFormError(cause, "Couldn't sign in. Try again.");
       setError(
@@ -97,9 +102,9 @@ export default function LoginForm({
         onSubmit={handleSubmit(submit)}
         noValidate
         className="space-y-4"
-        aria-busy={pending === "email"}
+        aria-busy={pending === "email" || recovery.pending}
       >
-        <fieldset disabled={pending !== null} className="min-w-0 space-y-4">
+        <fieldset disabled={disabled} className="min-w-0 space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input
@@ -158,7 +163,7 @@ export default function LoginForm({
           type="submit"
           size="lg"
           className="w-full transition-colors"
-          disabled={pending !== null}
+          disabled={disabled}
         >
           {pending === "email" && (
             <LoaderCircle

@@ -1,5 +1,91 @@
 import { test, expect } from "@playwright/test";
 
+test("a stale session cookie is cleared and the sign-in destination is preserved", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  await page.context().addCookies([
+    {
+      name: "better-auth.session_token",
+      value: "stale-session-token",
+      url: page.url(),
+      httpOnly: true,
+      sameSite: "Lax",
+    },
+  ]);
+  await page.goto("/expenses?month=2026-11");
+  await expect(
+    page
+      .locator("[data-sonner-toast]")
+      .getByText("Your session has expired. Please sign in again."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Email", { exact: true })).toBeEnabled();
+  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
+  expect(new URL(page.url()).searchParams.get("callbackUrl")).toBe(
+    "/expenses?month=2026-11",
+  );
+  await expect(page.locator("[data-slot=alert]")).toHaveCount(0);
+  expect(
+    (await page.context().cookies()).some(
+      (cookie) => cookie.name === "better-auth.session_token",
+    ),
+  ).toBe(false);
+});
+
+test("missing sessions show an expiry notice and finish sign-out before sign-in", async ({
+  page,
+}) => {
+  let release: () => void = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/auth/sign-out", async (route) => {
+    await pending;
+    await route.fulfill({ json: { success: true } });
+  });
+  await page.goto("/expenses?month=2026-11");
+  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
+  expect(new URL(page.url()).searchParams.has("reason")).toBe(false);
+  await expect(
+    page
+      .locator("[data-sonner-toast]")
+      .getByText("Your session has expired. Please sign in again."),
+  ).toBeVisible();
+  await expect(page.getByLabel("Email", { exact: true })).toBeDisabled();
+  release();
+  await expect(page.getByLabel("Email", { exact: true })).toBeEnabled();
+  await expect(
+    page.getByRole("link", { name: "Create an account", exact: true }),
+  ).toHaveAttribute(
+    "href",
+    "/register?callbackUrl=%2Fexpenses%3Fmonth%3D2026-11",
+  );
+  await page.reload();
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+});
+
+test("failed sign-out offers a toast action to retry", async ({ page }) => {
+  await page.route("**/api/auth/sign-out", (route) => route.abort());
+  await page.goto("/login");
+  await page
+    .context()
+    .addCookies([
+      {
+        name: "better-auth.session_token",
+        value: "stale-session-token",
+        url: page.url(),
+      },
+    ]);
+  await page.goto("/home");
+  await expect(
+    page.getByRole("button", { name: "Try again", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Email", { exact: true })).toBeDisabled();
+  await page.unroute("**/api/auth/sign-out");
+  await page.getByRole("button", { name: "Try again", exact: true }).click();
+  await expect(page.getByLabel("Email", { exact: true })).toBeEnabled();
+});
+
 test("email sign-in validates, protects pending requests and preserves failed drafts", async ({
   page,
 }) => {

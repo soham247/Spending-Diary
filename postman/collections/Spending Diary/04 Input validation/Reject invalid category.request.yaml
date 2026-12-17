@@ -1,5 +1,5 @@
 "$kind": "http-request"
-"name": "Reject missing description"
+"name": "Reject invalid category"
 "order": 4000
 "method": "POST"
 "url": "{{base_url}}/api/expenses"
@@ -13,13 +13,13 @@
   - "key": "Content-Type"
     "value": "application/json"
   - "key": "Idempotency-Key"
-    "value": "{{run_id}}-invalid-missing description"
+    "value": "{{run_id}}-invalid-invalid category"
 "body":
   "type": "json"
   "content": |-
     {
-      "description": "",
-      "category": "Food",
+      "notes": "Postman regression {{run_id}}",
+      "category": "",
       "amount": 10001,
       "currency": "INR",
       "date": "{{date}}",

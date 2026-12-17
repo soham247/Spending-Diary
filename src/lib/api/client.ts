@@ -1,3 +1,5 @@
+import { SESSION_NOTICE_COOKIE } from "@/lib/auth/session-notice";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -10,6 +12,13 @@ export class ApiError extends Error {
   }
 }
 export async function responseData<T>(response: Response): Promise<T> {
+  if (response.status === 401 && typeof window !== "undefined") {
+    const callbackUrl = window.location.pathname + window.location.search;
+    document.cookie = `${SESSION_NOTICE_COOKIE}=session-expired; Path=/login; Max-Age=60; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
+    window.location.replace(
+      "/login?callbackUrl=" + encodeURIComponent(callbackUrl),
+    );
+  }
   const body = await response.json();
   if (!response.ok)
     throw new ApiError(

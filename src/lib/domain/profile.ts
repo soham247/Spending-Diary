@@ -1,4 +1,5 @@
 import "server-only";
+import { categoryPreferencesSchema } from "@/lib/validation/category";
 import { notificationPreferencesSchema } from "@/lib/validation/notifications";
 import { and, eq, ne, or } from "drizzle-orm";
 import { db } from "@/lib/db/client";
@@ -37,6 +38,7 @@ export async function updateProfile(viewerId: string, raw: UpdateProfileInput) {
         defaultCurrency: users.defaultCurrency,
         onboardedAt: users.onboardedAt,
         notificationPrefs: users.notificationPrefs,
+        categoryPreferences: users.categoryPreferences,
       });
     if (input.discoverableByEmail === false)
       await tx
@@ -55,6 +57,9 @@ export async function updateProfile(viewerId: string, raw: UpdateProfileInput) {
         );
     return {
       ...profile!,
+      categoryPreferences: categoryPreferencesSchema.parse(
+        profile!.categoryPreferences ?? {},
+      ),
       notificationPrefs: notificationPreferencesSchema.parse(
         profile!.notificationPrefs ?? {},
       ),

@@ -69,7 +69,7 @@ async function expense(payer = owner, debtor = friend) {
     payer,
     {
       groupId,
-      description: "Covered meal",
+      notes: "Covered meal",
       category: "Food",
       amount: 10000,
       currency: "INR",

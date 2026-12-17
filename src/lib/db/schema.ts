@@ -109,6 +109,7 @@ export const users = pgTable("users", {
     .notNull()
     .default("INR"),
   notificationPrefs: jsonb("notification_prefs"),
+  categoryPreferences: jsonb("category_preferences"),
   onboardedAt: timestamp("onboarded_at", tz),
   mergedIntoId: text("merged_into_id").references((): AnyPgColumn => users.id),
   deletedAt: timestamp("deleted_at", tz),
@@ -372,7 +373,6 @@ export const expenses = pgTable(
       onDelete: "restrict",
     }),
     kind: expenseKindEnum("kind").notNull().default("SHARED"),
-    description: text("description").notNull(),
     category: text("category").notNull(),
     notes: text("notes"),
     amount: money("amount").notNull(),

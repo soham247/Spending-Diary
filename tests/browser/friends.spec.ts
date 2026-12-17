@@ -1,3 +1,4 @@
+import { fillExpenseDetails } from "./expense-form";
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import type { FriendList } from "@/lib/api/friends";
@@ -196,7 +197,7 @@ test("friend tabs show expense shares, payment metadata and offsetting scope bal
               id: "dinner",
               groupId: "trip",
               kind: "SHARED",
-              description: "Dinner by the beach",
+              notes: "Dinner by the beach",
               category: "Food",
               amount: 60000,
               currency: "INR",
@@ -819,7 +820,7 @@ test("searching and generating an invitation preserves an unfinished expense", a
   await login(context, "owner");
   await page.goto("/expenses/new");
   await page.getByLabel("Amount (INR)").fill("91.23");
-  await page.getByLabel("What was it for?").fill("Keep this expense draft");
+  await fillExpenseDetails(page, "Keep this expense draft");
   await page.getByRole("button", { name: "Change people or group" }).click();
   await page
     .getByLabel("Find people or groups")
@@ -856,7 +857,7 @@ test("searching and generating an invitation preserves an unfinished expense", a
     .getByRole("button", { name: "Back to expense", exact: true })
     .click();
   await expect(page.getByLabel("Amount (INR)")).toHaveValue("91.23");
-  await expect(page.getByLabel("What was it for?")).toHaveValue(
+  await expect(page.getByLabel("Details (optional)")).toHaveValue(
     "Keep this expense draft",
   );
 });

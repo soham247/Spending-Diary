@@ -8,7 +8,7 @@ import { mapError, requireIdempotencyKey } from "@/lib/api/route-handler";
 import { toSafeNumber } from "@/lib/utils/to-safe-number";
 
 const expense = {
-  description: "Dinner",
+  notes: "Dinner",
   category: "Food",
   amount: 10001,
   currency: "INR",
@@ -20,6 +20,27 @@ const expense = {
   ],
 };
 describe("financial validation", () => {
+  it("creates an expense with category alone and optional details", () => {
+    const { notes, ...withoutDetails } = expense;
+    expect(notes).toBe("Dinner");
+    expect(createExpenseSchema.parse(withoutDetails)).not.toHaveProperty(
+      "description",
+    );
+    expect(
+      createExpenseSchema.parse({ ...withoutDetails, notes: null }).notes,
+    ).toBeNull();
+    const migratedDetails = "x".repeat(255) + "\n\n" + "y".repeat(2000);
+    expect(
+      createExpenseSchema.parse({ ...withoutDetails, notes: migratedDetails })
+        .notes,
+    ).toBe(migratedDetails);
+    expect(
+      createExpenseSchema.safeParse({
+        ...withoutDetails,
+        notes: "x".repeat(4001),
+      }).success,
+    ).toBe(false);
+  });
   it.each([0, -1, 10.5, 2147483648, Number.MAX_SAFE_INTEGER])(
     "rejects invalid row amount %s",
     (amount) => {
@@ -76,12 +97,11 @@ describe("financial validation", () => {
     }
   });
   it("accepts metadata-only edits but requires version", () => {
-    expect(editExpenseSchema.parse({ version: 1, description: "New" })).toEqual(
-      { version: 1, description: "New" },
-    );
-    expect(editExpenseSchema.safeParse({ description: "New" }).success).toBe(
-      false,
-    );
+    expect(editExpenseSchema.parse({ version: 1, notes: "New" })).toEqual({
+      version: 1,
+      notes: "New",
+    });
+    expect(editExpenseSchema.safeParse({ notes: "New" }).success).toBe(false);
   });
   it("bounds settlement amounts", () => {
     expect(

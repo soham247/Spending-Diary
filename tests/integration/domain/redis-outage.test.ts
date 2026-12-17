@@ -94,7 +94,7 @@ it("keeps existing-session money writes working while protected people actions f
   expect(await db.select().from(friendRequests)).toHaveLength(0);
   const created = await createExpense(
     request("/api/expenses", {
-      description: "Outage expense",
+      notes: "Outage expense",
       category: "Other",
       amount: 100,
       currency: "INR",

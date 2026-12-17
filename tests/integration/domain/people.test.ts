@@ -208,7 +208,7 @@ describe("people discovery and connection consent", () => {
     expect((await listFriendRequests(stranger)).items).toEqual([]);
     const input = {
       amount: 100,
-      description: "Pending",
+      notes: "Pending",
       category: "Food" as const,
       date: "2026-11-08",
       currency: "INR" as const,

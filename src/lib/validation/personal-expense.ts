@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { toMinor } from "@/lib/money/to-minor";
-import { createExpenseSchema, expenseCategories } from "./expense";
+import { createExpenseSchema } from "./expense";
+import { categoryNameSchema } from "./category";
 import { calendarDate } from "./money";
 
 export const personalExpenseFormSchema = z.object({
@@ -24,10 +25,9 @@ export const personalExpenseFormSchema = z.object({
         .positive("Enter an amount greater than zero")
         .max(2147483647),
     ),
-  description: z.string().trim().min(1, "Describe the expense").max(255),
-  category: z.enum(expenseCategories),
+  category: categoryNameSchema,
   date: calendarDate,
-  notes: z.string().max(2000),
+  notes: z.string().max(4000),
 });
 export type PersonalExpenseFormInput = z.input<
   typeof personalExpenseFormSchema

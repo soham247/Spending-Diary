@@ -4,6 +4,7 @@ import { DeviceSettings } from "@/components/settings/DeviceSettings";
 import { AccountSettings } from "@/components/settings/AccountSettings";
 import { AppearanceSettings } from "@/components/settings/AppearanceSettings";
 import { DiscoverySettings } from "@/components/settings/DiscoverySettings";
+import { CategorySettings } from "@/components/settings/CategorySettings";
 import Link from "next/link";
 import { PageHeader } from "@/components/shell/PageHeader";
 import { PageLayout } from "@/components/shell/PageLayout";
@@ -28,6 +29,7 @@ export default function SettingsPage() {
         <ProfileSettings />
       </SettingsSection>
       <DiscoverySettings />
+      <CategorySettings />
       <NotificationSettings />
       <DeviceSettings />
       <AppearanceSettings />

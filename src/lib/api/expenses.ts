@@ -10,7 +10,6 @@ export interface Expense {
   id: string;
   groupId: string | null;
   kind: "PERSONAL" | "SHARED";
-  description: string;
   category: ExpenseCategory;
   notes: string | null;
   amount: number;

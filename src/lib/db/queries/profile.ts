@@ -1,4 +1,5 @@
 import "server-only";
+import { categoryPreferencesSchema } from "@/lib/validation/category";
 import { notificationPreferencesSchema } from "@/lib/validation/notifications";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/lib/db/client";
@@ -18,6 +19,7 @@ export async function getProfile(viewerId: string) {
       defaultCurrency: users.defaultCurrency,
       onboardedAt: users.onboardedAt,
       notificationPrefs: users.notificationPrefs,
+      categoryPreferences: users.categoryPreferences,
     })
     .from(users)
     .where(
@@ -31,6 +33,9 @@ export async function getProfile(viewerId: string) {
   if (!profile) throw new NotFoundError();
   return {
     ...profile,
+    categoryPreferences: categoryPreferencesSchema.parse(
+      profile.categoryPreferences ?? {},
+    ),
     notificationPrefs: notificationPreferencesSchema.parse(
       profile.notificationPrefs ?? {},
     ),

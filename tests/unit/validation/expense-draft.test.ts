@@ -20,7 +20,6 @@ describe("expense form financial payloads", () => {
         ] as const) {
           const input = expenseDraftSchema.parse({
             amount: amountInputValue(total),
-            description: "Draft",
             category: "Food",
             date: "2026-10-29",
             notes: "",
@@ -64,7 +63,6 @@ describe("expense form financial payloads", () => {
   it("shows payer and owed remainders before saving an incomplete draft", () => {
     const preview = previewDraft("a", null, {
       amount: "10",
-      description: "",
       category: "Food",
       date: "2026-10-29",
       notes: "",
@@ -81,7 +79,6 @@ describe("expense form financial payloads", () => {
 describe("changing expense participants", () => {
   const draft: ExpenseDraftInput = {
     amount: "120.01",
-    description: "Dinner",
     date: "2026-11-07",
     category: "Food",
     notes: "Keep this note",
@@ -101,7 +98,6 @@ describe("changing expense participants", () => {
     );
     expect(next).toMatchObject({
       amount: draft.amount,
-      description: draft.description,
       date: draft.date,
       category: draft.category,
       notes: draft.notes,

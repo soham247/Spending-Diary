@@ -18,7 +18,7 @@
   "type": "json"
   "content": |-
     {
-      "description": "Conflicting body",
+      "notes": "Conflicting body",
       "category": "Food",
       "amount": 10001,
       "currency": "INR",
