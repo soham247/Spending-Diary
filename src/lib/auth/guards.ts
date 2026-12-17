@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { APIError } from "better-auth/api";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { auth } from "./auth";
+import { PROTECTED_REQUEST_PATH_HEADER } from "./session-notice";
 import { db, type Database, type DbTx } from "@/lib/db/client";
 import {
   balances,
@@ -22,6 +23,7 @@ import {
   NotFoundError,
 } from "@/lib/utils/errors";
 import { orderPair } from "@/lib/utils/order-pair";
+import { safeRedirect } from "@/lib/utils/url";
 
 interface SessionResult {
   userId: string;
@@ -44,7 +46,13 @@ export async function requireSession(req: Request): Promise<SessionResult> {
 }
 export async function assertServerSession(): Promise<SessionResult> {
   const { session } = await getPageSession();
-  if (!session) redirect("/login");
+  if (!session) {
+    const requestPath = (await headers()).get(PROTECTED_REQUEST_PATH_HEADER);
+    const callbackUrl = safeRedirect(requestPath, "");
+    redirect(
+      callbackUrl ? "/login?" + new URLSearchParams({ callbackUrl }) : "/login",
+    );
+  }
   return session;
 }
 export async function getPageSession() {

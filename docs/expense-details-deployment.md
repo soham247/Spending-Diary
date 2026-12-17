@@ -1,10 +1,16 @@
 # Retire expense descriptions: production rollout
 
-Status: database migration executed and verified on 2026-11-16 at 20:05 IST
-(14:35 UTC). The user authorized execution and confirmed live traffic was paused
-and the new app build was ready. Migrations 0007-0009 have been applied through
-the production direct connection. App promotion, routing and reopening traffic
-have not been performed by the agent.
+## Recorded production status
+
+Migrations 0007–0009 completed and were verified in production on November 16,
+2026 at 20:05 IST (14:35 UTC). The earlier isolated restore verified the
+backup before the production migration. The execution record ends after
+database verification. App promotion and traffic reopening are unverified.
+
+Before operating on production, verify the current migration journal, schema,
+deployed version, and traffic gate. When the journal and schema confirm
+0007–0009, continue with app cutover or confirm it already happened. Do not
+rerun the migration or manually reapply the backfill.
 
 ## Execution record
 
@@ -37,9 +43,6 @@ have not been performed by the agent.
   Participants, ledger entries, settlements and balances are unchanged; both
   deferred balance constraint triggers remain enabled.
 
-Do not rerun the backfill SQL manually. Before reopening traffic, switch to the
-prepared new app build and perform the restricted read-only smoke checks below.
-
 ## Release contents
 
 Deploy the category-first app together with these ordered migrations:
@@ -60,14 +63,16 @@ old NOT NULL description column remains. Neither app/database mismatch is a
 supported serving state. Use the maintenance-window sequence below, rather than
 the general README instruction to migrate while the old app continues serving.
 
-## Before the window
+## Pre-migration checklist for an unmigrated database
+
+The checklist and migration steps below record the procedure used before
+production migration. Use those steps for rehearsal on an isolated database.
 
 - Pin the exact reviewed commit and its migrations. Keep the previous deployment
   and its matching database recovery procedure available.
-- Compare production's migration journal with `drizzle/meta/_journal.json` and
-  the migration file hashes. Expect production to match through `0006`; stop and
-  reconcile any missing, modified, partial or later migrations. Do not silently
-  apply unrelated migrations.
+- Compare the target's migration journal with `drizzle/meta/_journal.json` and
+  the migration file hashes. The pre-migration baseline is `0006`. Stop and
+  reconcile any missing, modified, partial or later migrations.
 - Run `npm.cmd run verify` and the browser checks against isolated fixtures.
   Rehearse migration and recovery on an isolated copy of the pre-release schema.
   The existing migration regression test covers null/empty notes, both fields,
@@ -85,7 +90,7 @@ the general README instruction to migrate while the old app continues serving.
   notes, version and migration journal. Never print credentials or expense text
   into deployment logs. A database backup includes sensitive auth data too.
 
-## Maintenance window
+## Migration procedure and app cutover
 
 1. Close the traffic gate. Pause cron/background callers and drain in-flight
    requests and database transactions. Confirm old browser tabs and direct
@@ -109,16 +114,15 @@ the general README instruction to migrate while the old app continues serving.
    including deleted expenses. Check for expected merged notes longer than
    4,000 characters and for versions that would overflow the integer column;
    resolve either before proceeding, without truncating data.
-4. Load the reviewed production `DIRECT_URL` into the deployment shell from the
-   secret manager. Confirm the database identity and direct endpoint without
-   printing the connection string. Use one migration runner:
+4. For an unmigrated target confirmed at `0006`, load its reviewed direct
+   connection as `DIRECT_URL`. Confirm the database identity and direct
+   endpoint without printing the connection string. Use one migration runner:
 
    ```powershell
    npm.cmd run db:migrate
    ```
 
-   This is a planned production operation requiring the release go-ahead;
-   preparation is not authorization to execute it. Do not use the pooled runtime
+   Production execution requires the release go-ahead. Do not use the pooled runtime
    URL, `drizzle-kit push`, individual pasted migration statements or hand-edited
    journal entries. The installed Drizzle PostgreSQL migrator executes pending
    migrations and their journal inserts in one transaction.
@@ -157,6 +161,12 @@ WHERE table_schema = 'public'
   AND table_name = 'expenses'
   AND column_name IN ('description', 'notes');
 
+SELECT column_name, is_nullable
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND table_name = 'users'
+  AND column_name = 'category_preferences';
+
 SELECT count(*) AS expense_count,
        count(*) FILTER (WHERE deleted_at IS NOT NULL) AS deleted_count,
        max(length(notes)) AS longest_notes
@@ -170,9 +180,10 @@ WHERE tgrelid IN ('public.expenses'::regclass,
                  'trg_expenses_balance_check');
 ```
 
-Expect only notes in the column check and two enabled, deferrable, initially
+Expect `notes` as the only matching expense column, a nullable
+`users.category_preferences` column, and two enabled, deferrable, initially
 deferred balance triggers. Inspect their definitions against the reviewed
-trigger migration too; presence alone does not establish correctness.
+trigger migration too.
 
 ## Recovery
 
@@ -200,9 +211,6 @@ build and Drizzle generation/check passed. Postman reported 164 requests and
 passed 56 scenarios. After the final category-picker polish, all three category
 scenarios passed on targeted rerun, including 64-character shortcut wrapping.
 
-Production migration history, encrypted backup, isolated restore, migration and
-post-migration row comparisons are now verified as recorded above. The user
-confirmed maintenance was active; the agent did not control or independently
-verify hosting gates. App promotion and live application smoke checks remain
-operator work before traffic reopens. The sequence above records this release
-and must not be interpreted as permission to reapply the backfill.
+The execution record covers the encrypted backup, isolated restore, production
+migration and post-migration row comparisons. The user confirmed maintenance was
+active during execution. Verify current hosting and traffic status separately.

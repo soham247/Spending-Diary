@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("a stale session cookie is cleared before signing in again", async ({
+test("a stale session cookie is cleared and the sign-in destination is preserved", async ({
   page,
 }) => {
   await page.goto("/login");
@@ -13,14 +13,17 @@ test("a stale session cookie is cleared before signing in again", async ({
       sameSite: "Lax",
     },
   ]);
-  await page.goto("/home");
+  await page.goto("/expenses?month=2026-11");
   await expect(
     page
       .locator("[data-sonner-toast]")
       .getByText("Your session has expired. Please sign in again."),
   ).toBeVisible();
   await expect(page.getByLabel("Email", { exact: true })).toBeEnabled();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/login\?callbackUrl=/);
+  expect(new URL(page.url()).searchParams.get("callbackUrl")).toBe(
+    "/expenses?month=2026-11",
+  );
   await expect(page.locator("[data-slot=alert]")).toHaveCount(0);
   expect(
     (await page.context().cookies()).some(

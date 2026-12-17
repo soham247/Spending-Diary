@@ -1,20 +1,23 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { safeRedirect } from "@/lib/utils/url";
-import { SESSION_NOTICE_COOKIE } from "@/lib/auth/session-notice";
+import {
+  PROTECTED_REQUEST_PATH_HEADER,
+  SESSION_NOTICE_COOKIE,
+} from "@/lib/auth/session-notice";
 
 const SESSION_COOKIE = "better-auth.session_token";
 const SECURE_SESSION_COOKIE = "__Secure-better-auth.session_token";
 
 export function proxy(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
+  const callbackUrl = safeRedirect(pathname + search);
 
   const hasSession =
     req.cookies.has(SESSION_COOKIE) || req.cookies.has(SECURE_SESSION_COOKIE);
 
   // No cookie → redirect to login with callbackUrl
   if (!hasSession) {
-    const callbackUrl = safeRedirect(pathname + search);
     const url = req.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
@@ -29,9 +32,9 @@ export function proxy(req: NextRequest) {
     return response;
   }
 
-  // Do NOT redirect away from /login here. A stale cookie must reach
-  // the page, which checks the real session via getOptionalSession.
-  return NextResponse.next();
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set(PROTECTED_REQUEST_PATH_HEADER, callbackUrl);
+  return NextResponse.next({ request: { headers: requestHeaders } });
 }
 
 export const config = {

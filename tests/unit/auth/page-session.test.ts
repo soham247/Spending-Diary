@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { APIError } from "better-auth/api";
 import { assertServerSession, getPageSession } from "@/lib/auth/guards";
+import { PROTECTED_REQUEST_PATH_HEADER } from "@/lib/auth/session-notice";
 
-const { getSession } = vi.hoisted(() => ({ getSession: vi.fn() }));
+const { getSession, requestHeaders } = vi.hoisted(() => ({
+  getSession: vi.fn(),
+  requestHeaders: vi.fn(),
+}));
 vi.mock("@/lib/auth/auth", () => ({ auth: { api: { getSession } } }));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({ headers: requestHeaders }));
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error("redirect:" + url);
@@ -13,10 +17,31 @@ vi.mock("next/navigation", () => ({
 
 beforeEach(() => {
   getSession.mockReset();
+  requestHeaders.mockResolvedValue(new Headers());
 });
 
 describe("page session recovery", () => {
-  it("redirects missing sessions to sign-in with an expiry notice", async () => {
+  it("redirects missing sessions to sign-in when no request path is available", async () => {
+    getSession.mockResolvedValue(null);
+    await expect(assertServerSession()).rejects.toThrow("redirect:/login");
+  });
+
+  it("preserves the protected path and query when the session is stale", async () => {
+    requestHeaders.mockResolvedValue(
+      new Headers({
+        [PROTECTED_REQUEST_PATH_HEADER]: "/expenses?month=2026-11&sort=latest",
+      }),
+    );
+    getSession.mockResolvedValue(null);
+    await expect(assertServerSession()).rejects.toThrow(
+      "redirect:/login?callbackUrl=%2Fexpenses%3Fmonth%3D2026-11%26sort%3Dlatest",
+    );
+  });
+
+  it("ignores a request path that would redirect outside the app", async () => {
+    requestHeaders.mockResolvedValue(
+      new Headers({ [PROTECTED_REQUEST_PATH_HEADER]: "//example.com" }),
+    );
     getSession.mockResolvedValue(null);
     await expect(assertServerSession()).rejects.toThrow("redirect:/login");
   });
