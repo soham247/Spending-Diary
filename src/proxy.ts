@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { safeRedirect } from "@/lib/utils/url";
+import { SESSION_NOTICE_COOKIE } from "@/lib/auth/session-notice";
 
 const SESSION_COOKIE = "better-auth.session_token";
 const SECURE_SESSION_COOKIE = "__Secure-better-auth.session_token";
@@ -16,8 +17,16 @@ export function proxy(req: NextRequest) {
     const callbackUrl = safeRedirect(pathname + search);
     const url = req.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
     url.searchParams.set("callbackUrl", callbackUrl);
-    return NextResponse.redirect(url);
+    const response = NextResponse.redirect(url);
+    response.cookies.set(SESSION_NOTICE_COOKIE, "session-expired", {
+      path: "/login",
+      maxAge: 60,
+      sameSite: "lax",
+      secure: req.nextUrl.protocol === "https:",
+    });
+    return response;
   }
 
   // Do NOT redirect away from /login here. A stale cookie must reach

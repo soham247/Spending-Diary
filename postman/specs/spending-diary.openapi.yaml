@@ -2268,7 +2268,6 @@
     "CreateExpense":
       "type": "object"
       "required":
-        - "description"
         - "category"
         - "amount"
         - "currency"
@@ -2279,27 +2278,15 @@
         "groupId":
           "type": "string"
           "nullable": true
-        "description":
-          "type": "string"
-          "minLength": 1
-          "maxLength": 255
         "category":
           "type": "string"
-          "enum":
-            - "Food"
-            - "Groceries"
-            - "Transport"
-            - "Rent"
-            - "Utilities"
-            - "Shopping"
-            - "Entertainment"
-            - "Travel"
-            - "Health"
-            - "Other"
+          "minLength": 1
+          "maxLength": 64
+          "description": "One trimmed category label. Predefined, historical and custom labels are supported; historical expenses are not recategorized."
         "notes":
           "type": "string"
           "nullable": true
-          "maxLength": 2000
+          "maxLength": 4000
         "amount":
           "type": "integer"
           "format": "int32"
@@ -2363,27 +2350,15 @@
         "version":
           "type": "integer"
           "minimum": 1
-        "description":
-          "type": "string"
-          "minLength": 1
-          "maxLength": 255
         "category":
           "type": "string"
-          "enum":
-            - "Food"
-            - "Groceries"
-            - "Transport"
-            - "Rent"
-            - "Utilities"
-            - "Shopping"
-            - "Entertainment"
-            - "Travel"
-            - "Health"
-            - "Other"
+          "minLength": 1
+          "maxLength": 64
+          "description": "One trimmed category label. Predefined, historical and custom labels are supported; historical expenses are not recategorized."
         "notes":
           "type": "string"
           "nullable": true
-          "maxLength": 2000
+          "maxLength": 4000
         "amount":
           "type": "integer"
           "format": "int32"
@@ -2500,6 +2475,43 @@
               "type": "object"
               "additionalProperties":
                 "type": "string"
+    "CategoryPreferences":
+      "type": "object"
+      "additionalProperties": false
+      "properties":
+        "custom":
+          "type": "array"
+          "default": []
+          "maxItems": 50
+          "uniqueItems": true
+          "items":
+            "type": "string"
+            "minLength": 1
+            "maxLength": 64
+        "pinned":
+          "type": "array"
+          "default":
+            - "Food"
+            - "Groceries"
+            - "Transport"
+            - "Bills"
+            - "Shopping"
+          "maxItems": 5
+          "uniqueItems": true
+          "items":
+            "type": "string"
+            "minLength": 1
+            "maxLength": 64
+        "deleted":
+          "type": "array"
+          "maxItems": 61
+          "uniqueItems": true
+          "items":
+            "type": "string"
+            "minLength": 1
+            "maxLength": 64
+          "description": "Optional viewer-only deleted category labels, including predefined labels. Names must exist in this catalog and cannot also be pinned. Omission means no deleted labels. Existing expenses retain their category labels."
+      "description": "Viewer-private reusable category names and ordered shortcuts. Names are trimmed and unique ignoring case. Pinned names must belong to the starter set, historical predefined set, or this viewer's custom set. Starter categories are Food, Groceries, Transport, Bills, Shopping and Other. Historical category labels are preserved."
     "Profile":
       "type": "object"
       "required":
@@ -2536,6 +2548,8 @@
           "type": "string"
           "enum":
             - "INR"
+        "categoryPreferences":
+          "$ref": "#/components/schemas/CategoryPreferences"
         "discoverableByEmail":
           "type": "boolean"
           "default": false
@@ -2565,6 +2579,8 @@
           "type": "string"
           "enum":
             - "INR"
+        "categoryPreferences":
+          "$ref": "#/components/schemas/CategoryPreferences"
         "discoverableByEmail":
           "type": "boolean"
           "description": "Off by default. Disabling also closes pending email-origin requests; unrelated profile updates never change this setting."

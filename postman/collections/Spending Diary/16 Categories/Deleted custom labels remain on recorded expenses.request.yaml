@@ -1,0 +1,19 @@
+"$kind": "http-request"
+"name": "Deleted custom labels remain on recorded expenses"
+"order": 12000
+"method": "GET"
+"url": "{{base_url}}/api/expenses/{{custom_category_id}}"
+"settings":
+  "followRedirects": false
+"headers":
+  - "key": "Cookie"
+    "value": "{{owner_cookie}}"
+  - "key": "Origin"
+    "value": "{{base_url}}"
+"scripts":
+  - "type": "afterResponse"
+    "language": "text/javascript"
+    "code": |-
+      pm.test('HTTP 200', () => pm.response.to.have.status(200));
+      pm.test('JSON response envelope', () => { const b = pm.response.json(); if (pm.response.code < 400) pm.expect(b).to.have.property('data'); else { pm.expect(b.error.code).to.be.a('string'); pm.expect(b.error.message).to.be.a('string'); } });
+      pm.test('Recorded label is unchanged',()=>pm.expect(pm.response.json().data.category).to.eql('Coffee'));

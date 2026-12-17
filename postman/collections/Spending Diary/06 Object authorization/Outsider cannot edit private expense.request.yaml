@@ -17,7 +17,7 @@
   "content": |-
     {
       "version": 1,
-      "description": "Unauthorized edit attempt",
+      "notes": "Unauthorized edit attempt",
       "splitType": "EQUAL",
       "participants": [
         {

@@ -30,13 +30,35 @@ async function prepare(context: BrowserContext) {
   ).toBe(true);
 }
 
+test("category alone saves an expense without descriptive typing", async ({
+  page,
+  context,
+}) => {
+  await prepare(context);
+  await page.goto("/expenses/new");
+  await page.getByLabel("Amount (INR)").fill("25");
+  await page.getByRole("combobox", { name: "Category", exact: true }).click();
+  await page.getByRole("option", { name: "Food", exact: true }).click();
+  await expect(page.getByLabel("What was it for?")).toHaveCount(0);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Food", exact: true }),
+  ).toBeVisible();
+  const id = new URL(page.url()).pathname.split("/").at(-1)!;
+  const response = await context.request.get("/api/expenses/" + id);
+  expect(response.ok()).toBe(true);
+  const { data } = await response.json();
+  expect(data).toMatchObject({ category: "Food", amount: 2500 });
+  expect(data.notes ?? "").toBe("");
+  expect(data).not.toHaveProperty("description");
+});
+
 test("shared details distinguish paid and share, explain changes and keep Edit icon-only", async ({
   page,
   context,
 }) => {
   await prepare(context);
   const input = {
-    description: "Dinner at Martin's",
     category: "Food",
     date: "2026-11-09",
     currency: "INR",
@@ -73,7 +95,7 @@ test("shared details distinguish paid and share, explain changes and keep Edit i
     "/expenses/" + id + "?returnTo=%2Fexpenses%3Fmonth%3D2026-11",
   );
   await expect(
-    page.getByRole("heading", { name: input.description }),
+    page.getByRole("heading", { name: input.category }),
   ).toBeVisible();
   await expect(
     page.getByText("Your share", { exact: true }).locator(".."),
@@ -137,7 +159,6 @@ test("payer-only and percentage allocations remain clear", async ({
   await prepare(context);
   for (const splitType of ["EQUAL", "PERCENTAGE", "SHARES"] as const) {
     const input = {
-      description: "Detail allocation " + splitType + Date.now(),
       category: "Food",
       date: "2026-11-09",
       currency: "INR",
@@ -206,7 +227,6 @@ test("personal details stay simple and history failure is isolated", async ({
   await prepare(context);
   const created = await context.request.post("/api/expenses", {
     data: {
-      description: "Personal details " + Date.now(),
       category: "Food",
       date: "2026-11-09",
       currency: "INR",

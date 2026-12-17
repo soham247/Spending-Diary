@@ -1,3 +1,4 @@
+import { fillExpenseDetails } from "./expense-form";
 import { test, expect, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
@@ -118,7 +119,7 @@ test("expense step back arrow keeps the draft and returns focus", async ({
   await page.goto("/expenses");
   await page.getByRole("button", { name: "Add expense", exact: true }).click();
   await page.getByLabel("Amount (INR)").fill("123.45");
-  await page.getByLabel("What was it for?").fill("Back navigation draft");
+  await fillExpenseDetails(page, "Back navigation draft");
   const people = page.getByRole("button", { name: "Change people or group" });
   await people.click();
   const back = page.getByRole("button", {
@@ -129,7 +130,7 @@ test("expense step back arrow keeps the draft and returns focus", async ({
   await back.click();
   await expect(people).toBeFocused();
   await expect(page.getByLabel("Amount (INR)")).toHaveValue("123.45");
-  await expect(page.getByLabel("What was it for?")).toHaveValue(
+  await expect(page.getByLabel("Details (optional)")).toHaveValue(
     "Back navigation draft",
   );
   await expect(page.getByRole("dialog")).toBeVisible();

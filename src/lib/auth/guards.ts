@@ -1,6 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { APIError } from "better-auth/api";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { auth } from "./auth";
 import { db, type Database, type DbTx } from "@/lib/db/client";
@@ -42,15 +43,31 @@ export async function requireSession(req: Request): Promise<SessionResult> {
   return { userId: session.user.id, email: session.user.email };
 }
 export async function assertServerSession(): Promise<SessionResult> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  if (!active(session)) redirect("/login");
-  return { userId: session.user.id, email: session.user.email };
+  const { session } = await getPageSession();
+  if (!session) redirect("/login");
+  return session;
+}
+export async function getPageSession() {
+  try {
+    const session = await auth.api.getSession({ headers: await headers() });
+    return {
+      session: active(session)
+        ? { userId: session.user.id, email: session.user.email }
+        : null,
+      unavailable: false,
+    };
+  } catch (error) {
+    if (
+      error instanceof APIError &&
+      (error.statusCode === 401 || error.body?.code === "FAILED_TO_GET_SESSION")
+    ) {
+      return { session: null, unavailable: error.statusCode !== 401 };
+    }
+    throw error;
+  }
 }
 export async function getOptionalSession(): Promise<SessionResult | null> {
-  const session = await auth.api.getSession({ headers: await headers() });
-  return active(session)
-    ? { userId: session.user.id, email: session.user.email }
-    : null;
+  return (await getPageSession()).session;
 }
 export async function assertActiveViewer(viewerId: string, tx: DbTx) {
   const [viewer] = await tx

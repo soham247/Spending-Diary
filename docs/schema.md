@@ -107,6 +107,7 @@ App fields on `users`:
 | `phone`              | `text NULL`, not unique        | Unverified contact info only. Unique would let anyone lock a number. |
 | `upi_id`             | `text NULL`                    | Enables one-tap settle-up.                                           |
 | `default_currency`   | `char(3)` default `INR`        | Default for new groups and personal expenses.                        |
+| `category_preferences` | `jsonb NULL` | Private custom category names and ordered pins; Zod defaults on read, cleared on anonymization (D-047). |
 | `notification_prefs` | `jsonb`                        | Per-type switches, validated by Zod on read.                         |
 | `merged_into_id`     | `text NULL`                    | Set when a placeholder is claimed; keeps merges traceable.           |
 | `deleted_at`         | `timestamptz NULL`             | Account deletion anonymizes; the row stays for history.              |
@@ -161,7 +162,7 @@ may still carry a balance. Groups are archived, never deleted.
 | --------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `group_id NULL`                         | NULL for direct and personal expenses.                                                            |
 | `kind`                                  | `SHARED` or `PERSONAL`. Personal expenses have one participant and produce no ledger entries.     |
-| `description`, `category`, `notes NULL` | `category` is a fixed enum-like string in Phase 1.                                                |
+| `category`, `notes NULL` | Category supplies the title; optional Details maps to notes (4,000 characters). See D-046.                                                |
 | `amount`                                | `Int`, minor units, `CHECK (amount > 0)`.                                                         |
 | `currency`                              | Must equal the group's currency in Phase 1.                                                       |
 | `split_type`                            | `EQUAL \| EXACT \| PERCENTAGE \| SHARES`. Stored so the edit form reopens the way it was entered. |

@@ -249,7 +249,7 @@ export async function previewInvite(rawToken: string) {
     ? await db
         .select({
           id: expenses.id,
-          description: expenses.description,
+          category: expenses.category,
           amount: expenseParticipants.owed,
           currency: expenses.currency,
         })

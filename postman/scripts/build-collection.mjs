@@ -110,7 +110,7 @@ const participant = (userId, paid, extras = {}) => ({
   ...extras,
 });
 const expense = (extra = {}) => ({
-  description: "Postman regression {{run_id}}",
+  notes: "Postman regression {{run_id}}",
   category: "Food",
   amount: 10001,
   currency: "INR",
@@ -141,10 +141,10 @@ const create = (folder, name, variable, extra = {}, role = "owner") =>
     key: `{{run_id}}-${variable}`,
     code: remember(variable),
   });
-const balanced = `pm.test('Integer money and balanced participants', () => { const e = pm.response.json().data; pm.expect(Number.isSafeInteger(e.amount)).to.eql(true); pm.expect(e.participants.reduce((sum,p) => sum+p.paid,0)).to.eql(e.amount); pm.expect(e.participants.reduce((sum,p) => sum+p.owed,0)).to.eql(e.amount); e.participants.forEach(p => { pm.expect(Number.isSafeInteger(p.paid)).to.eql(true); pm.expect(Number.isSafeInteger(p.owed)).to.eql(true); }); });`;
+const balanced = `pm.test('Category title and optional details', () => { const e = pm.response.json().data; pm.expect(e.category).to.be.a('string'); pm.expect(e).not.to.have.property('description'); if (e.notes !== null) pm.expect(e.notes).to.be.a('string'); }); pm.test('Integer money and balanced participants', () => { const e = pm.response.json().data; pm.expect(Number.isSafeInteger(e.amount)).to.eql(true); pm.expect(e.participants.reduce((sum,p) => sum+p.paid,0)).to.eql(e.amount); pm.expect(e.participants.reduce((sum,p) => sum+p.owed,0)).to.eql(e.amount); e.participants.forEach(p => { pm.expect(Number.isSafeInteger(p.paid)).to.eql(true); pm.expect(Number.isSafeInteger(p.owed)).to.eql(true); }); });`;
 const edit = {
   version: 1,
-  description: "Edited by owner",
+  notes: "Edited by owner",
   splitType: "EQUAL",
   participants: [participant("owner", 10001), participant("friend", 0)],
 };
@@ -358,7 +358,7 @@ for (const [name, extra] of [
   ["fractional amount", { amount: 100.5 }],
   ["zero amount", { amount: 0 }],
   ["negative amount", { amount: -1 }],
-  ["missing description", { description: "" }],
+  ["invalid category", { category: "" }],
   ["empty participants", { participants: [] }],
   ["invalid split type", { splitType: "UNKNOWN" }],
   ["negative payer", { participants: [participant("owner", -1)] }],
@@ -436,7 +436,7 @@ add(
   "Metadata-only PATCH accepted",
   "PATCH",
   "/api/expenses/{{multi_id}}",
-  { body: { version: 1, description: "Metadata-only edit" } },
+  { body: { version: 1, notes: "Metadata-only edit" } },
 );
 
 create("05 Idempotency", "Create idempotent expense", "idem_id");
@@ -458,7 +458,7 @@ add(
   "POST",
   "/api/expenses",
   {
-    body: expense({ description: "Conflicting body" }),
+    body: expense({ notes: "Conflicting body" }),
     status: 409,
     key: "{{run_id}}-idem_id",
   },
@@ -519,7 +519,7 @@ add(
   "/api/expenses/{{private_id}}",
   {
     role: "outsider",
-    body: { ...edit, description: "Unauthorized edit attempt" },
+    body: { ...edit, notes: "Unauthorized edit attempt" },
     status: 404,
   },
 );
@@ -698,7 +698,7 @@ add(
   "GET",
   "/api/expenses/{{race_id}}",
   {
-    code: `const version=pm.response.json().data.version; const body={version,description:'Concurrent edit',splitType:'EQUAL',participants:[{userId:pm.environment.get('owner_id'),paid:10001},{userId:pm.environment.get('friend_id'),paid:0}]}; const request={url:pm.environment.get('base_url')+'/api/expenses/'+pm.collectionVariables.get('race_id'),method:'PATCH',header:{'Content-Type':'application/json','Cookie':pm.environment.get('owner_cookie')},body:{mode:'raw',raw:JSON.stringify(body)}}; Promise.all([pm.sendRequest(request),pm.sendRequest(request)]).then(responses=>pm.test('One concurrent edit succeeds and one conflicts',()=>pm.expect(responses.map(r=>r.code).sort()).to.eql([200,409]))).catch(error=>pm.test('Concurrent requests completed',()=>{throw error;}));`,
+    code: `const version=pm.response.json().data.version; const body={version,notes:'Concurrent edit',splitType:'EQUAL',participants:[{userId:pm.environment.get('owner_id'),paid:10001},{userId:pm.environment.get('friend_id'),paid:0}]}; const request={url:pm.environment.get('base_url')+'/api/expenses/'+pm.collectionVariables.get('race_id'),method:'PATCH',header:{'Content-Type':'application/json','Cookie':pm.environment.get('owner_cookie')},body:{mode:'raw',raw:JSON.stringify(body)}}; Promise.all([pm.sendRequest(request),pm.sendRequest(request)]).then(responses=>pm.test('One concurrent edit succeeds and one conflicts',()=>pm.expect(responses.map(r=>r.code).sort()).to.eql([200,409]))).catch(error=>pm.test('Concurrent requests completed',()=>{throw error;}));`,
   },
 );
 
@@ -861,6 +861,138 @@ add(
 );
 peopleTests(add, remember);
 rateLimitTests(add);
+add("16 Categories", "Save custom category and shortcuts", "PATCH", "/api/me", {
+  body: {
+    categoryPreferences: { custom: ["Coffee"], pinned: ["Food", "Coffee"] },
+  },
+  code: `pm.test('Private preferences saved',()=>{pm.expect(pm.response.json().data.categoryPreferences).to.eql({custom:['Coffee'],pinned:['Food','Coffee']});});`,
+});
+add("16 Categories", "Category preferences survive reload", "GET", "/api/me", {
+  code: `pm.test('Category preferences persist',()=>{pm.expect(pm.response.json().data.categoryPreferences).to.eql({custom:['Coffee'],pinned:['Food','Coffee']});});`,
+});
+add(
+  "16 Categories",
+  "Other viewers do not receive custom categories",
+  "GET",
+  "/api/me",
+  {
+    role: "outsider",
+    code: `pm.test('Catalog stays private',()=>{pm.expect(pm.response.json().data.categoryPreferences.custom).to.eql([]);});`,
+  },
+);
+for (const [name, categoryPreferences] of [
+  ["duplicate custom category", { custom: ["Coffee", "coffee"], pinned: [] }],
+  ["built-in duplicate", { custom: ["food"], pinned: [] }],
+  ["unknown shortcut", { custom: [], pinned: ["Missing"] }],
+  [
+    "too many shortcuts",
+    {
+      custom: [],
+      pinned: ["Food", "Groceries", "Transport", "Bills", "Shopping", "Other"],
+    },
+  ],
+])
+  add("16 Categories", "Reject " + name, "PATCH", "/api/me", {
+    body: { categoryPreferences },
+    status: 400,
+  });
+create(
+  "16 Categories",
+  "Create expense with custom category",
+  "custom_category_id",
+  { category: "Coffee" },
+);
+add(
+  "16 Categories",
+  "Custom expense label is preserved",
+  "GET",
+  "/api/expenses/{{custom_category_id}}",
+  {
+    code: `pm.test('Custom label round-trips',()=>pm.expect(pm.response.json().data.category).to.eql('Coffee'));`,
+  },
+);
+add("16 Categories", "Restore starter shortcuts", "PATCH", "/api/me", {
+  body: {
+    categoryPreferences: {
+      custom: [],
+      pinned: ["Food", "Groceries", "Transport", "Bills", "Shopping"],
+    },
+  },
+});
+add(
+  "16 Categories",
+  "Delete predefined and custom categories for this viewer",
+  "PATCH",
+  "/api/me",
+  {
+    body: {
+      categoryPreferences: {
+        custom: ["Coffee"],
+        pinned: ["Groceries"],
+        deleted: ["Food", "Coffee", "Other"],
+      },
+    },
+    code: `pm.test('Deleted category preferences persist',()=>pm.expect(pm.response.json().data.categoryPreferences.deleted).to.eql(['Food','Coffee','Other']));`,
+  },
+);
+add(
+  "16 Categories",
+  "Deleted custom labels remain on recorded expenses",
+  "GET",
+  "/api/expenses/{{custom_category_id}}",
+  {
+    code: `pm.test('Recorded label is unchanged',()=>pm.expect(pm.response.json().data.category).to.eql('Coffee'));`,
+  },
+);
+add(
+  "16 Categories",
+  "Category deletion is private to its viewer",
+  "GET",
+  "/api/me",
+  {
+    role: "outsider",
+    code: `pm.test('Other catalog remains unchanged',()=>pm.expect(pm.response.json().data.categoryPreferences.deleted||[]).to.eql([]));`,
+  },
+);
+add(
+  "16 Categories",
+  "Deleted categories cannot also be preferred",
+  "PATCH",
+  "/api/me",
+  {
+    body: {
+      categoryPreferences: { custom: [], pinned: ["Food"], deleted: ["Food"] },
+    },
+    status: 400,
+  },
+);
+add(
+  "16 Categories",
+  "Unknown deleted categories are rejected",
+  "PATCH",
+  "/api/me",
+  {
+    body: {
+      categoryPreferences: { custom: [], pinned: [], deleted: ["Missing"] },
+    },
+    status: 400,
+  },
+);
+add(
+  "16 Categories",
+  "Restore deleted category preferences",
+  "PATCH",
+  "/api/me",
+  {
+    body: {
+      categoryPreferences: {
+        custom: [],
+        pinned: ["Food", "Groceries", "Transport", "Bills", "Shopping"],
+        deleted: [],
+      },
+    },
+  },
+);
 await save(`${directory}/.resources/definition.yaml`, {
   $kind: "collection",
   name: "Spending Diary",
@@ -975,23 +1107,14 @@ const participantSchema = {
 };
 const expenseProperties = {
   groupId: { type: "string", nullable: true },
-  description: { type: "string", minLength: 1, maxLength: 255 },
   category: {
     type: "string",
-    enum: [
-      "Food",
-      "Groceries",
-      "Transport",
-      "Rent",
-      "Utilities",
-      "Shopping",
-      "Entertainment",
-      "Travel",
-      "Health",
-      "Other",
-    ],
+    minLength: 1,
+    maxLength: 64,
+    description:
+      "One trimmed category label. Predefined, historical and custom labels are supported; historical expenses are not recategorized.",
   },
-  notes: { type: "string", nullable: true, maxLength: 2000 },
+  notes: { type: "string", nullable: true, maxLength: 4000 },
   amount: moneySchema,
   currency: { type: "string", enum: ["INR"] },
   date: { type: "string", format: "date" },
@@ -1012,7 +1135,6 @@ const schemas = {
   CreateExpense: {
     type: "object",
     required: [
-      "description",
       "category",
       "amount",
       "currency",

@@ -11,14 +11,15 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { CategoryPicker } from "./CategoryPicker";
+import { useCategories } from "@/hooks/use-categories";
 import { Textarea } from "@/components/ui/textarea";
-import { expenseCategories } from "@/lib/validation/expense";
 import { useRef, useState } from "react";
 import {
   ExpensePeoplePicker,
   type ExpenseComposer,
 } from "./ExpensePeoplePicker";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -69,6 +70,7 @@ export function SharedExpenseForm({
 }) {
   const router = useRouter();
   const drawer = useFormDrawer();
+  const { defaultCategory } = useCategories("", "");
   const [view, setView] = useState<"expense" | "payer" | "split" | "people">(
     "expense",
   );
@@ -99,9 +101,8 @@ export function SharedExpenseForm({
   const edit = useEditExpense();
   const defaults: ExpenseDraftInput = {
     amount: expense ? amountInputValue(expense.amount) : "",
-    description: expense?.description ?? "",
     date: expense?.date ?? todayDate(),
-    category: expense?.category ?? "Other",
+    category: expense?.category ?? defaultCategory,
     notes: expense?.notes ?? "",
     splitType: expense?.splitType ?? "EQUAL",
     payerId: expense?.participants.find((p) => p.paid > 0)?.userId ?? viewerId,
@@ -205,7 +206,7 @@ export function SharedExpenseForm({
           backToExpense();
         } else void handleSubmit(save)(event);
       }}
-      className="space-y-5"
+      className="space-y-6"
     >
       {conflict && (
         <Alert>
@@ -218,8 +219,8 @@ export function SharedExpenseForm({
           </Button>
         </Alert>
       )}
-      <fieldset disabled={pending || conflict} className="min-w-0 space-y-5">
-        <div hidden={view !== "expense"} className="space-y-5">
+      <fieldset disabled={pending || conflict} className="min-w-0 space-y-6">
+        <div hidden={view !== "expense"} className="space-y-6">
           <div className="space-y-2">
             <Label htmlFor="amount">Amount (INR)</Label>
             <Input
@@ -235,20 +236,33 @@ export function SharedExpenseForm({
             <p
               id="amount-error"
               role="status"
-              className="text-sm text-destructive"
+              className="text-sm text-destructive empty:hidden"
             >
               {showAmountError ? errors.amount?.message : null}
             </p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="description">What was it for?</Label>
-            <Input
-              id="description"
-              {...register("description")}
-              aria-invalid={!!errors.description}
+            <Controller
+              name="category"
+              control={control}
+              render={({ field }) => (
+                <CategoryPicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  ref={field.ref}
+                  disabled={pending || conflict}
+                  invalid={!!errors.category}
+                  describedBy="category-error"
+                />
+              )}
             />
-            <p role="status" className="text-sm text-destructive">
-              {errors.description?.message}
+            <p
+              id="category-error"
+              role="status"
+              className="text-sm text-destructive empty:hidden"
+            >
+              {errors.category?.message}
             </p>
           </div>
           {composer && (
@@ -265,7 +279,7 @@ export function SharedExpenseForm({
                       key={person.id}
                       type="button"
                       variant="secondary"
-                      className="h-auto min-h-11 max-w-full whitespace-normal break-words"
+                      className="h-auto min-h-11 max-w-full whitespace-normal break-words px-3"
                       aria-label={
                         person.id === viewerId
                           ? "Change people"
@@ -304,6 +318,7 @@ export function SharedExpenseForm({
                   ref={peopleButton}
                   type="button"
                   variant="outline"
+                  className="min-h-11 px-3"
                   aria-label="Change people or group"
                   onClick={() => openView("people")}
                 >
@@ -322,7 +337,7 @@ export function SharedExpenseForm({
             <Button
               type="button"
               variant="ghost"
-              className="h-auto w-full justify-between whitespace-normal px-4 py-3 text-left"
+              className="h-auto min-h-12 w-full justify-between gap-3 whitespace-normal px-4 py-3 text-left transition-colors"
               aria-label="Paid by"
               onClick={() => openView("payer")}
             >
@@ -335,12 +350,12 @@ export function SharedExpenseForm({
             <Button
               type="button"
               variant="ghost"
-              className="h-auto w-full justify-between whitespace-normal px-4 py-3 text-left"
+              className="h-auto min-h-12 w-full justify-between gap-3 whitespace-normal px-4 py-3 text-left transition-colors"
               aria-label="Split"
               onClick={() => openView("split")}
             >
               <span>Split</span>
-              <span className="ml-auto text-muted-foreground">
+              <span className="ml-auto text-right text-muted-foreground">
                 {splitLabel}, {selectedCount}{" "}
                 {selectedCount === 1 ? "person" : "people"}
               </span>
@@ -350,37 +365,37 @@ export function SharedExpenseForm({
           <Accordion type="single" collapsible>
             <AccordionItem value="details">
               <AccordionTrigger>
-                {watched.date === todayDate() ? "Today" : watched.date},{" "}
-                {watched.category || "Other"} — Details
+                {watched.date === todayDate() ? "Today" : watched.date}{" "}
+                {"\u2014"} Details
               </AccordionTrigger>
               <AccordionContent className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="date">Date</Label>
-                  <Input id="date" type="date" {...register("date")} />
-                  <p role="status" className="text-sm text-destructive">
+                  <Input
+                    className="min-h-11"
+                    id="date"
+                    type="date"
+                    {...register("date")}
+                  />
+                  <p
+                    role="status"
+                    className="text-sm text-destructive empty:hidden"
+                  >
                     {errors.date?.message}
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="category">Category</Label>
-                  <Input
-                    id="category"
-                    list="shared-categories"
-                    {...register("category")}
+                  <Label htmlFor="notes">Details (optional)</Label>
+                  <Textarea
+                    id="notes"
+                    maxLength={4000}
+                    aria-invalid={!!errors.notes}
+                    {...register("notes")}
                   />
-                  <datalist id="shared-categories">
-                    {expenseCategories.map((category) => (
-                      <option key={category} value={category} />
-                    ))}
-                  </datalist>
-                  <p role="status" className="text-sm text-destructive">
-                    {errors.category?.message}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="notes">Notes (optional)</Label>
-                  <Textarea id="notes" {...register("notes")} />
-                  <p role="status" className="text-sm text-destructive">
+                  <p
+                    role="status"
+                    className="text-sm text-destructive empty:hidden"
+                  >
                     {errors.notes?.message}
                   </p>
                 </div>
@@ -579,7 +594,7 @@ export function SharedExpenseForm({
       >
         <div
           aria-live="polite"
-          className="space-y-1 text-sm text-muted-foreground"
+          className="space-y-3 text-sm text-muted-foreground"
         >
           {preview.remainders?.paid !== undefined &&
             preview.remainders.paid !== 0 && (
@@ -604,35 +619,45 @@ export function SharedExpenseForm({
             <p>{preview.error}</p>
           )}
           {!watched.amount && !isSubmitted && (
-            <p>Enter an amount and description to save.</p>
+            <p>Enter a valid amount and select a category to save.</p>
           )}
           {!preview.error && !personal && (
             <p>
               {splitLabel} among {selectedCount}{" "}
-              {selectedCount === 1 ? "person" : "people"}.
+              {selectedCount === 1 ? "person" : "people"}
             </p>
           )}
           {yourShare && (
-            <p>
-              Your share: <Money amount={yourShare.owed} />
+            <p className="flex items-baseline justify-between gap-4 text-foreground">
+              <span>Your share:</span>{" "}
+              <Money amount={yourShare.owed} className="text-lg font-medium" />
             </p>
           )}
           {viewerEdges.slice(0, 2).map((edge) => (
-            <p key={edge.debtorId + ":" + edge.creditorId}>
-              {edge.debtorId === viewerId ? (
-                <>
-                  You owe{" "}
-                  {
-                    people.find((person) => person.id === edge.creditorId)?.name
-                  }{" "}
-                </>
-              ) : (
-                <>
-                  {people.find((person) => person.id === edge.debtorId)?.name}{" "}
-                  owes you{" "}
-                </>
-              )}
-              <Money amount={edge.amount} />
+            <p
+              key={edge.debtorId + ":" + edge.creditorId}
+              className="flex items-baseline justify-between gap-4"
+            >
+              <span className="min-w-0 break-words">
+                {edge.debtorId === viewerId ? (
+                  <>
+                    You owe{" "}
+                    {
+                      people.find((person) => person.id === edge.creditorId)
+                        ?.name
+                    }{" "}
+                  </>
+                ) : (
+                  <>
+                    {people.find((person) => person.id === edge.debtorId)?.name}{" "}
+                    owes you{" "}
+                  </>
+                )}
+              </span>{" "}
+              <Money
+                amount={edge.amount}
+                className="shrink-0 text-foreground"
+              />
             </p>
           ))}
           {viewerEdges.length > 2 && (
@@ -644,7 +669,7 @@ export function SharedExpenseForm({
         </div>
         {view === "expense" ? (
           <Button
-            className="w-full"
+            className="min-h-12 w-full transition-colors"
             type="submit"
             disabled={!!preview.error || pending || conflict}
           >
@@ -652,7 +677,7 @@ export function SharedExpenseForm({
           </Button>
         ) : (
           <Button
-            className="w-full"
+            className="min-h-12 w-full transition-colors"
             type="button"
             onClick={(event) => {
               event.preventDefault();

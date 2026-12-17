@@ -131,8 +131,7 @@ export function ExpenseDetail({
     <PageLayout
       header={
         <PageHeader
-          title={row.description}
-          description={row.category}
+          title={row.category}
           back={back}
           actions={
             row.canEdit && (
@@ -306,7 +305,7 @@ export function ExpenseDetail({
       )}
       {row.notes && (
         <section className="space-y-3">
-          <h2 className="text-base font-medium">Notes</h2>
+          <h2 className="text-base font-medium">Details</h2>
           <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
             {row.notes}
           </p>

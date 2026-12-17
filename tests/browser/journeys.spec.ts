@@ -1,3 +1,4 @@
+import { fillExpenseDetails, openExpenseDetails } from "./expense-form";
 import {
   test,
   expect,
@@ -34,7 +35,7 @@ async function completeProfile(request: APIRequestContext) {
 }
 function expense(description: string, owner = values.owner_id!) {
   return {
-    description,
+    notes: description,
     amount: 12345,
     category: "Food",
     currency: "INR",
@@ -210,20 +211,20 @@ test("personal expense create, edit, delete and undo work on mobile", async ({
   const description = "Browser personal " + Date.now();
   await page.goto("/expenses/new");
   await page.getByLabel("Amount (INR)").fill("1,200.50");
-  await page.getByLabel("What was it for?").fill(description);
+  await fillExpenseDetails(page, description);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(/\/expenses\/[^/?]+(?:\?.*)?$/);
-  await expect(page.getByRole("heading", { name: description })).toBeVisible();
+  await expect(page.getByText(description, { exact: true })).toBeVisible();
   await expect(page.getByText(/1,200\.50/).first()).toBeVisible();
   await page.screenshot({
     path: ".postman/local/v2-expense-mobile.png",
     fullPage: true,
   });
   await page.getByRole("button", { name: "Edit", exact: true }).click();
-  await page.getByLabel("What was it for?").fill(description + " edited");
+  await fillExpenseDetails(page, description + " edited");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: description + " edited", exact: true }),
+    page.getByText(description + " edited", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "Expense actions", exact: true })
@@ -248,11 +249,11 @@ test("an edit conflict preserves the draft until latest is loaded", async ({
   });
   const { data } = (await response.json()) as { data: { id: string } };
   await page.goto("/expenses/" + data.id + "/edit");
-  await page.getByLabel("What was it for?").fill("Unsaved browser draft");
+  await fillExpenseDetails(page, "Unsaved browser draft");
   expect(
     (
       await context.request.patch("/api/expenses/" + data.id, {
-        data: { version: 1, description: "Changed elsewhere" },
+        data: { version: 1, notes: "Changed elsewhere" },
       })
     ).ok(),
   ).toBe(true);
@@ -260,11 +261,13 @@ test("an edit conflict preserves the draft until latest is loaded", async ({
   await expect(
     page.getByText("This expense changed while you were editing."),
   ).toBeVisible();
-  await expect(page.getByLabel("What was it for?")).toHaveValue(
+  await expect(page.getByLabel("Details (optional)")).toHaveValue(
     "Unsaved browser draft",
   );
   await page.getByRole("button", { name: "Load latest" }).click();
-  await expect(page.getByLabel("What was it for?")).toHaveValue(
+  await expect(page.getByRole("button", { name: "Load latest" })).toHaveCount(0);
+  await openExpenseDetails(page);
+  await expect(page.getByLabel("Details (optional)")).toHaveValue(
     "Changed elsewhere",
   );
 });
@@ -335,13 +338,13 @@ test("group creation and shared split preview work without horizontal overflow i
   await page.getByRole("button", { name: "Close form", exact: true }).click();
   await page.getByRole("button", { name: "Add expense", exact: true }).click();
   await page.getByLabel("Amount (INR)").fill("100.01");
-  await page.getByLabel("What was it for?").fill("Browser group dinner");
+  await fillExpenseDetails(page, "Browser group dinner");
   await expect(
     page.getByRole("button", { name: "Save", exact: true }),
   ).toBeEnabled();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Browser group dinner" }),
+    page.getByText("Browser group dinner", { exact: true }),
   ).toBeVisible();
   await page.goto("/settings");
   await page.getByRole("radio", { name: "Dark", exact: true }).click();
@@ -371,7 +374,7 @@ test("exact, percentage and share editors preserve totals with multiple payers",
     const description = "Browser split " + label + " " + Date.now();
     await page.goto("/expenses/new?groupId=" + values.group_id);
     await page.getByLabel("Amount (INR)").fill("100.01");
-    await page.getByLabel("What was it for?").fill(description);
+    await fillExpenseDetails(page, description);
     await page.getByRole("button", { name: "Split", exact: true }).click();
     await page.getByRole("combobox", { name: "Split type" }).click();
     await page.getByRole("option", { name: label, exact: true }).click();
@@ -389,9 +392,7 @@ test("exact, percentage and share editors preserve totals with multiple payers",
       page.getByRole("button", { name: "Save", exact: true }),
     ).toBeEnabled();
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: description }),
-    ).toBeVisible();
+    await expect(page.getByText(description, { exact: true })).toBeVisible();
     const id = new URL(page.url()).pathname.split("/").at(-1)!;
     const detail = (
       await (await context.request.get("/api/expenses/" + id)).json()
@@ -436,7 +437,7 @@ test("splits with three other people without creating a group", async ({
     .click();
   await page.getByLabel("Amount (INR)").fill("100.01");
   const description = "Dinner without a group " + Date.now();
-  await page.getByLabel("What was it for?").fill(description);
+  await fillExpenseDetails(page, description);
   await expect(
     page.getByRole("button", { name: "Save", exact: true }),
   ).toBeEnabled();
@@ -450,7 +451,7 @@ test("splits with three other people without creating a group", async ({
     fullPage: true,
   });
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("heading", { name: description })).toBeVisible();
+  await expect(page.getByText(description, { exact: true })).toBeVisible();
   const id = new URL(page.url()).pathname.split("/").at(-1)!;
   const detail = (
     await (await context.request.get("/api/expenses/" + id)).json()
@@ -476,8 +477,19 @@ test("splits with three other people without creating a group", async ({
     ).toBeChecked();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByLabel("Amount (INR)").fill("120.03");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("heading", { name: description })).toBeVisible();
+  const [saved] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/expenses/" + id &&
+        response.request().method() === "PATCH",
+    ),
+    page.getByRole("button", { name: "Save", exact: true }).click(),
+  ]);
+  expect(saved.ok()).toBe(true);
+  await expect(
+    page.getByRole("dialog", { name: "Edit expense", exact: true }),
+  ).toHaveCount(0);
+  await expect(page.getByText(description, { exact: true })).toBeVisible();
   const edited = (
     await (await context.request.get("/api/expenses/" + id)).json()
   ).data;
@@ -585,7 +597,7 @@ test("a payer can stay outside the cost split in every split mode", async ({
       .click();
     await page.getByLabel("Amount (INR)").fill("90");
     const description = "Payer-only " + label + " " + Date.now();
-    await page.getByLabel("What was it for?").fill(description);
+    await fillExpenseDetails(page, description);
     if (field && value) {
       await page.getByRole("button", { name: "Split", exact: true }).click();
       await page.getByRole("combobox", { name: "Split type" }).click();
@@ -601,9 +613,7 @@ test("a payer can stay outside the cost split in every split mode", async ({
     ).toBeEnabled();
     await expect(page.getByText(/left to assign to payers/)).toHaveCount(0);
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(
-      page.getByRole("heading", { name: description }),
-    ).toBeVisible();
+    await expect(page.getByText(description, { exact: true })).toBeVisible();
     const id = new URL(page.url()).pathname.split("/").at(-1)!;
     const detail = (
       await (await context.request.get("/api/expenses/" + id)).json()
@@ -624,10 +634,10 @@ test("a payer can stay outside the cost split in every split mode", async ({
       page.getByRole("checkbox", { name: "You", exact: true }),
     ).not.toBeChecked();
     await page.getByRole("button", { name: "Done", exact: true }).click();
-    await page.getByLabel("What was it for?").fill(description + " edited");
+    await fillExpenseDetails(page, description + " edited");
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: description + " edited", exact: true }),
+      page.getByText(description + " edited", { exact: true }),
     ).toBeVisible();
   }
 });
@@ -1157,7 +1167,7 @@ test("expense draft survives changing people and group, with explicit split rese
     .getByRole("button", { name: "Use selection", exact: true })
     .click();
   await page.getByLabel("Amount (INR)").fill("120.01");
-  await page.getByLabel("What was it for?").fill("Preserved composer draft");
+  await fillExpenseDetails(page, "Preserved composer draft");
   await page.getByRole("button", { name: "Paid by", exact: true }).click();
   await page
     .getByRole("button", { name: "Composer draft friend", exact: true })
@@ -1185,7 +1195,7 @@ test("expense draft survives changing people and group, with explicit split rese
     .getByRole("button", { name: "Reset split and use selection", exact: true })
     .click();
   await expect(page.getByLabel("Amount (INR)")).toHaveValue("120.01");
-  await expect(page.getByLabel("What was it for?")).toHaveValue(
+  await expect(page.getByLabel("Details (optional)")).toHaveValue(
     "Preserved composer draft",
   );
   await expect(
@@ -1197,7 +1207,7 @@ test("expense draft survives changing people and group, with explicit split rese
     .getByRole("button", { name: "Use selection", exact: true })
     .click();
   await expect(page.getByLabel("Amount (INR)")).toHaveValue("120.01");
-  await expect(page.getByLabel("What was it for?")).toHaveValue(
+  await expect(page.getByLabel("Details (optional)")).toHaveValue(
     "Preserved composer draft",
   );
   await expect(
@@ -1205,7 +1215,7 @@ test("expense draft survives changing people and group, with explicit split rese
   ).toHaveCount(0);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Preserved composer draft" }),
+    page.getByText("Preserved composer draft", { exact: true }),
   ).toBeVisible();
   const id = new URL(page.url()).pathname.split("/").at(-1)!;
   const detail = (

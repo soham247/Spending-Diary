@@ -15,7 +15,6 @@ function draft(
 ) {
   return {
     amount: amountInputValue(total),
-    description: "Paid for friends",
     category: "Food" as const,
     date: "2026-10-31",
     notes: "",
@@ -102,7 +101,7 @@ describe("payer outside the cost split", () => {
   it("rejects a nonzero share for someone marked outside the split", () => {
     expect(
       createExpenseSchema.safeParse({
-        description: "Invalid",
+        notes: "Invalid",
         category: "Food",
         amount: 9000,
         currency: "INR",

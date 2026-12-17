@@ -40,6 +40,10 @@ async function setup(page: Page) {
       defaultCurrency: "INR",
       onboardedAt: "2026-11-09T00:00:00Z",
       discoverableByEmail: false,
+      categoryPreferences: {
+        custom: [],
+        pinned: ["Food", "Groceries", "Transport", "Bills", "Shopping"],
+      },
       notificationPrefs: {
         expenseCreated: true,
         expenseUpdated: true,

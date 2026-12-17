@@ -237,10 +237,10 @@
   );
   add(
     folder,
-    "Edit payer-only expense description",
+    "Edit payer-only expense details",
     "PATCH",
     "/api/expenses/{{payer_only_id}}",
-    { body: { version: 1, description: "Payer-only edited" } },
+    { body: { version: 1, notes: "Payer-only edited" } },
   );
   add(
     folder,

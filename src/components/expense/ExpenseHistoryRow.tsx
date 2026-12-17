@@ -13,8 +13,8 @@ export function ExpenseHistoryRow({
   returnTo: string;
   expense: Pick<
     ExpensePage["items"][number],
-    "id" | "description" | "date" | "kind" | "amount" | "yourShare"
-  > & { category: string; currency: string };
+    "id" | "date" | "kind" | "amount" | "yourShare"
+  > & { category: string; currency: string; notes?: string | null };
   onRestore?: (id: string) => void;
   restoring: boolean;
 }) {
@@ -22,10 +22,15 @@ export function ExpenseHistoryRow({
     <>
       <div className="min-w-0 space-y-1">
         <p className="line-clamp-2 break-words font-medium">
-          {expense.description}
+          {expense.category}
         </p>
+        {expense.notes && (
+          <p className="line-clamp-1 break-words text-sm text-muted-foreground">
+            {expense.notes}
+          </p>
+        )}
         <p className="text-xs text-muted-foreground sm:text-sm">
-          {format(parseISO(expense.date), "d MMM")} · {expense.category} ·{" "}
+          {format(parseISO(expense.date), "d MMM")} ·{" "}
           {expense.kind === "PERSONAL" ? "Personal" : "Shared"}
         </p>
       </div>
@@ -55,7 +60,7 @@ export function ExpenseHistoryRow({
           disabled={restoring}
           onClick={() => onRestore(expense.id)}
         >
-          Restore<span className="sr-only"> {expense.description}</span>
+          Restore<span className="sr-only"> {expense.category}</span>
         </Button>
       </div>
     </div>

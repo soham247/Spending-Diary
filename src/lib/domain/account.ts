@@ -63,6 +63,7 @@ export async function anonymizeAccount(
         upiId: null,
         image: null,
         notificationPrefs: null,
+        categoryPreferences: null,
         deletedAt: new Date(),
       })
       .where(eq(users.id, viewerId));

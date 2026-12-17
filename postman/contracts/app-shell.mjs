@@ -17,6 +17,36 @@ const envelope = (schema) => ({
   },
 });
 export function appShellContract(paths, schemas) {
+  schemas.CategoryPreferences = {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      custom: {
+        type: "array",
+        default: [],
+        maxItems: 50,
+        uniqueItems: true,
+        items: { type: "string", minLength: 1, maxLength: 64 },
+      },
+      pinned: {
+        type: "array",
+        default: ["Food", "Groceries", "Transport", "Bills", "Shopping"],
+        maxItems: 5,
+        uniqueItems: true,
+        items: { type: "string", minLength: 1, maxLength: 64 },
+      },
+      deleted: {
+        type: "array",
+        maxItems: 61,
+        uniqueItems: true,
+        items: { type: "string", minLength: 1, maxLength: 64 },
+        description:
+          "Optional viewer-only deleted category labels, including predefined labels. Names must exist in this catalog and cannot also be pinned. Omission means no deleted labels. Existing expenses retain their category labels.",
+      },
+    },
+    description:
+      "Viewer-private reusable category names and ordered shortcuts. Names are trimmed and unique ignoring case. Pinned names must belong to the starter set, historical predefined set, or this viewer's custom set. Starter categories are Food, Groceries, Transport, Bills, Shopping and Other. Historical category labels are preserved.",
+  };
   schemas.Profile = {
     type: "object",
     required: ["id", "name", "email", "defaultCurrency"],
@@ -33,6 +63,7 @@ export function appShellContract(paths, schemas) {
       phone: { type: "string", nullable: true },
       upiId: { type: "string", nullable: true },
       defaultCurrency: { type: "string", enum: ["INR"] },
+      categoryPreferences: { $ref: "#/components/schemas/CategoryPreferences" },
     },
   };
   schemas.UpdateProfile = {
@@ -48,6 +79,7 @@ export function appShellContract(paths, schemas) {
       phone: { type: "string", maxLength: 30, nullable: true },
       upiId: { type: "string", maxLength: 255, nullable: true },
       defaultCurrency: { type: "string", enum: ["INR"] },
+      categoryPreferences: { $ref: "#/components/schemas/CategoryPreferences" },
     },
   };
   const operation = (id, schema) => ({

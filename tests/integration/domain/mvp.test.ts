@@ -44,7 +44,7 @@ beforeEach(async () => {
   placeholder = await createPlaceholder(owner, { name: "Invited" }, createId());
 });
 const body = () => ({
-  description: "Shared dinner",
+  notes: "Shared dinner",
   category: "Food" as const,
   amount: 10000,
   currency: "INR" as const,
@@ -212,7 +212,13 @@ describe("remaining MVP guarantees", () => {
       const id = (await signed.json()).user.id as string;
       await db
         .update(users)
-        .set({ emailVerified: true })
+        .set({
+          emailVerified: true,
+          categoryPreferences: {
+            custom: ["Private category"],
+            pinned: ["Food"],
+          },
+        })
         .where(eq(users.id, id));
       const login = await auth.handler(
         new Request("http://localhost:3000/api/auth/sign-in/email", {
@@ -245,6 +251,7 @@ describe("remaining MVP guarantees", () => {
         name: "Former member",
         phone: null,
         upiId: null,
+        categoryPreferences: null,
       });
       expect(
         await db.select().from(accounts).where(eq(accounts.userId, id)),

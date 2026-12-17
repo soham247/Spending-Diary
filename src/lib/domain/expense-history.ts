@@ -80,7 +80,7 @@ export function expenseHistoryChanges(
     ["description", "Description"],
     ["date", "Date"],
     ["category", "Category"],
-    ["notes", "Notes"],
+    ["notes", "Details"],
     ["splitType", "Split method"],
   ] as const) {
     const a = old[key];

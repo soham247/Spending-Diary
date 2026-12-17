@@ -113,7 +113,7 @@ export async function createExpenseTx(
     expenseId: id,
     recipientIds: rows.map((p) => p.userId),
     metadata: {
-      description: input.description,
+      description: input.category,
       amount: input.amount,
       currency: input.currency,
       after: { ...input, participants: rows },
@@ -196,7 +196,6 @@ export async function editExpense(
     await tx
       .update(expenses)
       .set({
-        description: merged.description,
         category: merged.category,
         notes: merged.notes,
         amount: merged.amount,
@@ -218,7 +217,7 @@ export async function editExpense(
         ...merged.participants.map((p) => p.userId),
       ],
       metadata: {
-        description: merged.description,
+        description: merged.category,
         amount: merged.amount,
         currency: merged.currency,
         before: { ...row, participants: oldParticipants },
@@ -245,7 +244,7 @@ export async function deleteExpense(
       expenseId,
       recipientIds: participants.map((p) => p.userId),
       metadata: {
-        description: row.description,
+        description: row.category,
         amount: row.amount,
         currency: row.currency,
       },
@@ -293,7 +292,7 @@ export async function restoreExpense(
       expenseId,
       recipientIds: rows.map((p) => p.userId),
       metadata: {
-        description: row.description,
+        description: row.category,
         amount: row.amount,
         currency: row.currency,
       },

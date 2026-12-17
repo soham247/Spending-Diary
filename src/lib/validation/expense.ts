@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { categoryNameSchema } from "./category";
 import {
   calendarDate,
   currencySchema,
@@ -7,19 +8,7 @@ import {
   nonnegativeAmount,
 } from "./money";
 
-export const expenseCategories = [
-  "Food",
-  "Groceries",
-  "Transport",
-  "Rent",
-  "Utilities",
-  "Shopping",
-  "Entertainment",
-  "Travel",
-  "Health",
-  "Other",
-] as const;
-export type ExpenseCategory = (typeof expenseCategories)[number];
+export type ExpenseCategory = z.infer<typeof categoryNameSchema>;
 
 const participantBase = z.object({
   userId: entityId,
@@ -64,9 +53,8 @@ const split = z.discriminatedUnion("splitType", [
 ]);
 const fields = {
   groupId: entityId.nullable().optional(),
-  description: z.string().trim().min(1).max(255),
-  category: z.enum(expenseCategories),
-  notes: z.string().max(2000).nullable().optional(),
+  category: categoryNameSchema,
+  notes: z.string().max(4000).nullable().optional(),
   amount: minorAmount,
   currency: currencySchema,
   date: calendarDate,
@@ -142,7 +130,6 @@ export const createExpenseSchema = z
 
 export const editExpenseSchema = z.object({
   version: z.number().int().positive(),
-  description: fields.description.optional(),
   category: fields.category.optional(),
   notes: fields.notes,
   amount: minorAmount.optional(),
